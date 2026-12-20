@@ -45,7 +45,7 @@ function render() {
 
   items.forEach((item, index) => {
     const mark = document.createElement('div');
-    mark.className = `mark ${item.type}`;
+    mark.className = `mark ${item.weak ? 'weak' : item.type}`;
     mark.classList.toggle('selected', item === selected);
     mark.dataset.n = index + 1;
     place(mark, item.box);
@@ -59,13 +59,13 @@ function render() {
     marks.append(mark);
 
     const row = document.createElement('li');
-    row.className = item.type;
+    row.className = item.weak ? 'weak' : item.type;
     const button = document.createElement('button');
     button.type = 'button';
     button.setAttribute('aria-pressed', item === selected);
     button.textContent = item.score === null
       ? `${index + 1}. 手で追加した印`
-      : `${index + 1}. 「${item.word}」 信頼度 ${item.score}`;
+      : `${index + 1}. ${item.weak ? '念のため' : '有力'}「${item.word}」 信頼度 ${item.score}`;
     button.addEventListener('click', () => select(item));
     row.append(button);
     results.append(row);
@@ -75,10 +75,11 @@ function render() {
   addButton.setAttribute('aria-pressed', adding);
   stage.classList.toggle('adding', adding);
 
+  const weakCount = items.filter((item) => item.weak).length;
   statusText.textContent = adding
     ? '画像の、印を付けたい場所を押してください'
     : items.length
-      ? `閉じるボタンの候補：${items.length}件`
+      ? `閉じるボタンの候補：有力 ${items.length - weakCount}件／念のため ${weakCount}件`
       : '候補はありません。「印を追加」で自分で付けられます';
 }
 
@@ -164,15 +165,17 @@ function makeMarkedImage() {
   const color = getComputedStyle(document.documentElement).getPropertyValue('--close-color').trim();
   const line = Math.max(3, canvas.width * 0.008);
 
-  for (const { box } of items) {
+  for (const { box, weak } of items) {
     const x = (box.x0 + box.x1) / 2;
     const y = (box.y0 + box.y1) / 2;
     const radius = Math.max(box.x1 - box.x0, box.y1 - box.y0, canvas.width * 0.06);
     // 波紋の一瞬を、輪を3つ重ねて表す
-    [[0.85, 1], [1.3, 0.6], [1.8, 0.3]].forEach(([scale, alpha]) => {
+    // 「念のため」の候補は、細いオレンジの輪を1つだけ
+    const rings = weak ? [[0.85, 1]] : [[0.85, 1], [1.3, 0.6], [1.8, 0.3]];
+    rings.forEach(([scale, alpha]) => {
       g.globalAlpha = alpha;
       // 白いふちを付けてから、色の線を描く
-      for (const [style, width] of [['#fff', line * 1.6], [color, line]]) {
+      for (const [style, width] of [['#fff', line * 1.6], [weak ? '#ff9500' : color, line]]) {
         g.strokeStyle = style;
         g.lineWidth = width;
         g.beginPath();

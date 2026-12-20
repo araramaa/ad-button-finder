@@ -4,8 +4,12 @@
 
 const SHAPE_SIZE = 32;   // 形を比べるときのマス目の数
 const MIN_MATCH = 0.6;   // 見本とこれ以上重なれば、その形とみなす
-const MIN_SCORE = 55;    // これより低い点数は候補にしない
-const MAX_ICONS = 8;     // 記号の候補はこの数まで
+// 見落としを減らすため、自信の低いものも「念のため」の候補（weak）として残す
+const WEAK_MATCH = 0.55; // これ以上似ていれば「念のため」には入れる
+const MIN_SCORE = 55;    // これ以上の点数なら有力な候補
+const WEAK_SCORE = 30;   // これより低い点数は出さない
+const MAX_ICONS = 8;     // 有力な候補はこの数まで
+const MAX_WEAK = 6;      // 「念のため」の候補はこの数まで
 
 // かたまりを 32×32 のマス目に直す（縦横の比率は保つ）
 function toGrid(pixels, width, box) {
@@ -321,12 +325,15 @@ function findIcons(image) {
         if (ratio >= 0.75 && ratio <= 1.33) match = Math.max(match, similarity(grid, t.grid));
       }
       const icon = { region, box: region.box, match };
-      if (match < MIN_MATCH || isInText(icon, group, width) || isBroken(region, width)) continue;
+      if (match < WEAK_MATCH) continue;
+      // 文章の一部や模様に見えるものは、捨てずに「念のため」にする
+      const doubtful = match < MIN_MATCH || isInText(icon, group, width) || isBroken(region, width);
 
       scored.push({
         type: 'close',
         word: '×の形',
         score: scoreIcon(icon, hasBackdrop(icon, regions), width, height),
+        doubtful,
         box: {
           x0: icon.box.x0 / scale,
           y0: icon.box.y0 / scale,
@@ -337,8 +344,12 @@ function findIcons(image) {
     }
   }
 
-  // 同じ場所を何度も見つけるので、点数の高いものだけ残してから数をしぼる
-  return removeDuplicates(scored.filter((item) => item.score >= MIN_SCORE))
+  // 同じ場所を何度も見つけるので、有力な方・点数の高い方だけ残してから数をしぼる
+  const all = removeDuplicates(scored
+    .map((item) => ({ ...item, weak: item.doubtful || item.score < MIN_SCORE }))
+    .filter((item) => item.score >= WEAK_SCORE));
+  const best = (weak, limit) => all.filter((item) => item.weak === weak)
     .sort((a, b) => b.score - a.score)
-    .slice(0, MAX_ICONS);
+    .slice(0, limit);
+  return [...best(false, MAX_ICONS), ...best(true, MAX_WEAK)];
 }

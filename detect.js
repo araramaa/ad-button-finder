@@ -78,7 +78,9 @@ function removeDuplicates(candidates) {
   const overlaps = (a, b) =>
     a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
   const kept = [];
-  for (const item of [...candidates].sort((a, b) => b.score - a.score)) {
+  // 有力なものを先に、その中では点数の高い順に調べる
+  const order = (a, b) => Number(!!a.weak) - Number(!!b.weak) || b.score - a.score;
+  for (const item of [...candidates].sort(order)) {
     if (!kept.some((k) => k.type === item.type && overlaps(k.box, item.box))) {
       kept.push(item);
     }
@@ -235,7 +237,9 @@ async function detectButtons(image, onProgress) {
 
   // 3. ×の形（icons.js）
   onProgress('記号を調べています…');
-  candidates.push(...findIcons(image).filter((icon) => !isBesideWord(icon.box, words)));
+  // 単語の隣の×は「念のため」にする
+  candidates.push(...findIcons(image)
+    .map((icon) => ({ ...icon, weak: icon.weak || isBesideWord(icon.box, words) })));
 
   return removeDuplicates(candidates);
 }

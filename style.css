@@ -169,6 +169,11 @@ ol { text-align: left; }
 
 .mark.selected { outline-color: #ffd60a; outline-width: 4px; }
 
+/* 念のための候補：オレンジの点線だけで、動かさない（有力な候補を目立たせる） */
+.weak { --color: #ff9500; }
+.mark.weak { outline-style: dashed; animation: none; box-shadow: none; }
+.mark.weak .ripple { display: none; }
+
 #stage.adding { cursor: crosshair; }
 #stage.adding .mark { pointer-events: none; }
 
