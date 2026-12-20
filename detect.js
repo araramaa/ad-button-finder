@@ -189,7 +189,28 @@ function getWorker() {
   return workerPromise;
 }
 
-async function detectButtons(image, onProgress) {
+// 写真のように大きい画像は、縮めてから調べる（文字の読み取りが速くなる）
+// iPhoneのスクリーンショットは、そのままの大きさで調べる
+const MAX_PIXELS = 3700000; // 調べる画像の点の数の上限
+const PHOTO_PIXELS = 2000000; // 上限を超える画像は、この点の数まで縮める
+
+function shrink(image) {
+  const pixels = image.naturalWidth * image.naturalHeight;
+  if (pixels <= MAX_PIXELS) return { target: image, scale: 1 };
+  const scale = Math.sqrt(PHOTO_PIXELS / pixels);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(image.naturalWidth * scale);
+  canvas.height = Math.round(image.naturalHeight * scale);
+  canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+  // ほかの処理が画像と同じように扱えるようにする
+  canvas.naturalWidth = canvas.width;
+  canvas.naturalHeight = canvas.height;
+  return { target: canvas, scale };
+}
+
+// 表示や保存に使う元の画像は変えず、見つけた位置だけを元の大きさに直す
+async function detectButtons(original, onProgress) {
+  const { target: image, scale } = shrink(original);
   if (typeof Tesseract === 'undefined') throw new Error('部品を読み込めていません');
 
   report = () => {};
@@ -241,5 +262,13 @@ async function detectButtons(image, onProgress) {
   candidates.push(...findIcons(image)
     .map((icon) => ({ ...icon, weak: icon.weak || isBesideWord(icon.box, words) })));
 
-  return removeDuplicates(candidates);
+  return removeDuplicates(candidates).map((item) => ({
+    ...item,
+    box: {
+      x0: item.box.x0 / scale,
+      y0: item.box.y0 / scale,
+      x1: item.box.x1 / scale,
+      y1: item.box.y1 / scale,
+    },
+  }));
 }
