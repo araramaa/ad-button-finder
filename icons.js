@@ -220,6 +220,41 @@ function isInText(icon, regions, width) {
   });
 }
 
+// 四角いブロックが角だけで接した模様（市松模様）は、×に似て見える。
+// ふちを少し削ると本物の×は1つにつながったままだが、模様はバラバラになる
+function isBroken(region, width) {
+  const size = Math.max(boxWidth(region.box), boxHeight(region.box));
+  const depth = Math.max(1, Math.round(size * 0.05));
+  let kept = new Set(region.pixels);
+  for (let i = 0; i < depth; i++) {
+    const next = new Set();
+    for (const at of kept) {
+      if (kept.has(at - 1) && kept.has(at + 1) && kept.has(at - width) && kept.has(at + width)) next.add(at);
+    }
+    kept = next;
+  }
+  // 線が細くて、ほとんど残らない時は判断しない
+  if (kept.size < region.pixels.length * 0.1) return false;
+
+  const total = kept.size;
+  let largest = 0;
+  while (kept.size) {
+    const first = kept.values().next().value;
+    kept.delete(first);
+    const stack = [first];
+    let count = 0;
+    while (stack.length) {
+      const at = stack.pop();
+      count++;
+      for (const step of [-1, 1, -width, width, -width - 1, -width + 1, width - 1, width + 1]) {
+        if (kept.delete(at + step)) stack.push(at + step);
+      }
+    }
+    largest = Math.max(largest, count);
+  }
+  return largest < total * 0.6;
+}
+
 // 丸や四角の背景の真ん中にあるか（ボタンらしさ）
 function hasBackdrop(icon, regions) {
   const a = icon.box;
@@ -238,7 +273,8 @@ function hasBackdrop(icon, regions) {
 function scoreIcon(icon, backdrop, width, height) {
   const x = centerX(icon.box) / width;
   const y = centerY(icon.box) / height;
-  const corner = (x > 0.75 || x < 0.25) && (y < 0.2 || y > 0.85);
+  // 閉じるボタンは上の隅にあることが多い（下の隅は加点しない）
+  const corner = (x > 0.75 || x < 0.25) && y < 0.2;
   const middle = x > 0.25 && x < 0.75 && y > 0.2 && y < 0.8;
 
   let score = 40 + ((icon.match - MIN_MATCH) / (1 - MIN_MATCH)) * 40;
@@ -283,7 +319,7 @@ function findIcons(image) {
         if (ratio >= 0.75 && ratio <= 1.33) match = Math.max(match, similarity(grid, t.grid));
       }
       const icon = { region, box: region.box, match };
-      if (match < MIN_MATCH || isInText(icon, group, width)) continue;
+      if (match < MIN_MATCH || isInText(icon, group, width) || isBroken(region, width)) continue;
 
       scored.push({
         type: 'close',
