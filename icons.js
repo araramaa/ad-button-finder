@@ -289,8 +289,10 @@ let templates = null;
 function findIcons(image) {
   templates ??= makeTemplates();
 
-  // 大きすぎる画像は縮めてから調べる
-  const scale = Math.min(1, 1200 / image.naturalWidth);
+  // 大きすぎる画像は縮め、小さい画像は広げてから調べる（小さい×を捨てないため）
+  const scale = image.naturalWidth < 1000
+    ? 1170 / image.naturalWidth
+    : Math.min(1, 1200 / image.naturalWidth);
   const width = Math.round(image.naturalWidth * scale);
   const height = Math.round(image.naturalHeight * scale);
   const canvas = document.createElement('canvas');

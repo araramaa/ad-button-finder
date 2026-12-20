@@ -156,6 +156,20 @@ function cutPanel(image, panel) {
   return canvas;
 }
 
+// すぐ隣に単語がある×は、文章やほかのボタン（「× Not interested」など）の一部とみなす
+function isBesideWord(box, words) {
+  const height = box.y1 - box.y0;
+  const y = (box.y0 + box.y1) / 2;
+  return words.some((word) => {
+    const b = word.bbox;
+    const gap = Math.max(b.x0 - box.x1, box.x0 - b.x1);
+    return word.confidence >= 80 && /\p{L}{3}/u.test(word.text)
+      && y > b.y0 && y < b.y1
+      && b.y1 - b.y0 < height * 2.5
+      && gap >= 0 && gap < height * 2;
+  });
+}
+
 let workerPromise = null;
 let report = () => {};
 
@@ -180,6 +194,7 @@ async function detectButtons(image, onProgress) {
   onProgress('準備しています…（初回は時間がかかります）');
   const worker = await getWorker();
   const candidates = [];
+  const words = []; // 読み取れた単語（×が文章の一部かを調べる）
 
   // 画像1枚（または一部分）を読み、見つかった位置を元の画像の位置に直す
   async function read(target, offsetX, offsetY) {
@@ -187,6 +202,14 @@ async function detectButtons(image, onProgress) {
     for (const block of data.blocks ?? []) {
       for (const paragraph of block.paragraphs) {
         for (const line of paragraph.lines) {
+          for (const word of line.words) {
+            const { x0, y0, x1, y1 } = word.bbox;
+            words.push({
+              text: word.text,
+              confidence: word.confidence,
+              bbox: { x0: x0 + offsetX, y0: y0 + offsetY, x1: x1 + offsetX, y1: y1 + offsetY },
+            });
+          }
           for (const item of findInLine(line)) {
             const { x0, y0, x1, y1 } = item.box;
             item.box = { x0: x0 + offsetX, y0: y0 + offsetY, x1: x1 + offsetX, y1: y1 + offsetY };
@@ -212,7 +235,7 @@ async function detectButtons(image, onProgress) {
 
   // 3. ×の形（icons.js）
   onProgress('記号を調べています…');
-  candidates.push(...findIcons(image));
+  candidates.push(...findIcons(image).filter((icon) => !isBesideWord(icon.box, words)));
 
   return removeDuplicates(candidates);
 }
