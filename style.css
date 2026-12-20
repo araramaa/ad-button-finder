@@ -1,0 +1,192 @@
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  /* 画面の端の波紋で、横にずれないようにする */
+  overflow-x: hidden;
+  font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  line-height: 1.7;
+}
+
+main {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px;
+  /* iPhoneの下の横棒に重ならないようにする */
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+h1 { font-size: 1.4rem; }
+h2 { font-size: 1.1rem; }
+
+ol { text-align: left; }
+
+.note {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+/* 枠を画像と同じ大きさにして、目印の位置がずれないようにする */
+#stage {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+}
+
+#preview {
+  max-width: 100%;
+  max-height: 75vh;
+  /* 縦横の比率はそのまま */
+  width: auto;
+  height: auto;
+}
+
+#error {
+  color: #d32f2f;
+}
+
+.button {
+  display: block;
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #0a66d6;
+  color: #fff;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.button:focus-within {
+  outline: 3px solid #ffb300;
+}
+
+/* 標準の「ファイル選択」は見えなくして、ボタンの見た目を使う */
+.button input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+/* 色と速さはここで変えられる（将来の設定画面もここを書き換える） */
+:root {
+  --close-color: #ff3b30; /* 印の色（保存する画像にも使う） */
+  --effect-speed: 1.8s; /* 波紋1回と点滅1回の時間。大きいほどゆっくり */
+}
+
+/* 候補の枠の色 */
+.close { --color: var(--close-color); }
+
+.mark {
+  position: absolute;
+  outline: 3px solid var(--color);
+  outline-offset: 3px;
+  animation: blink var(--effect-speed) ease-in-out infinite;
+}
+
+/* 波紋は線だけなので、下のボタンは隠れない */
+.ripple {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 24px);
+  aspect-ratio: 1;
+  border: 3px solid var(--color);
+  border-radius: 50%;
+  /* 同じような色の背景でも見えるように、白いふちを付ける */
+  box-shadow: 0 0 0 1px #fff;
+  opacity: 0;
+  pointer-events: none;
+  animation: ripple var(--effect-speed) ease-out infinite;
+}
+
+.ripple + .ripple {
+  animation-delay: calc(var(--effect-speed) / -2);
+}
+
+@keyframes ripple {
+  from { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+  to { transform: translate(-50%, -50%) scale(3.5); opacity: 0; }
+}
+
+@keyframes blink {
+  0%, 100% { box-shadow: 0 0 4px 2px var(--color); }
+  50% { box-shadow: 0 0 18px 9px var(--color); }
+}
+
+/* iPhoneで「視差効果を減らす」を使う人には、動かさず輪を1つ表示する */
+@media (prefers-reduced-motion: reduce) {
+  .mark { animation: none; box-shadow: 0 0 10px 4px var(--color); }
+  .ripple { animation: none; opacity: 1; transform: translate(-50%, -50%) scale(2); }
+  .ripple + .ripple { display: none; }
+}
+
+/* 番号は枠の下に出して、ボタンを隠さない */
+.mark::after {
+  content: attr(data-n);
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--color);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+#results {
+  list-style: none;
+  padding: 0;
+  text-align: left;
+}
+
+#results li {
+  border-left: 6px solid var(--color);
+  padding-left: 8px;
+  margin-bottom: 6px;
+}
+
+.button:has(input:disabled) {
+  opacity: 0.5;
+}
+
+/* 印：指でつかみやすいように、見えない当たり判定を広げる */
+.mark {
+  cursor: grab;
+  touch-action: none; /* 印を動かす時は、画面を一緒に動かさない */
+}
+
+.mark::before {
+  content: "";
+  position: absolute;
+  inset: -14px;
+}
+
+.mark.selected { outline-color: #ffd60a; outline-width: 4px; }
+
+#stage.adding { cursor: crosshair; }
+#stage.adding .mark { pointer-events: none; }
+
+#tools button,
+#results button {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #8888;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+
+#tools button { margin: 8px 4px 0; padding: 10px 14px; }
+#tools button[aria-pressed="true"] { background: #0a66d6; color: #fff; }
+#tools button:disabled { opacity: 0.4; }
+
+#results button { width: 100%; padding: 8px; border: 0; text-align: left; }
+#results button[aria-pressed="true"] { background: #ffd60a33; }
+
+[hidden] { display: none !important; }

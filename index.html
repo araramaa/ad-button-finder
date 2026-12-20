@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>広告ボタン発見アプリ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>広告ボタン発見アプリ</h1>
+
+    <!-- 最初の画面 -->
+    <section id="home">
+      <h2>使い方</h2>
+      <ol>
+        <li>広告が出ている画面を撮影（スクリーンショット）します</li>
+        <li>下のボタンから、その画像を選びます</li>
+        <li>×の形や「閉じる」「スキップ」の文字を探して、波紋で示します</li>
+      </ol>
+      <p class="note">選んだ画像はこの端末の中だけで扱います。どこにも送信せず、元の画像も変更しません。</p>
+      <p class="note">※ 見つけた場所はあくまで候補です。押す前に、目で確かめてください。</p>
+    </section>
+
+    <!-- 解析と結果の画面 -->
+    <section id="viewer" hidden>
+      <p id="status" role="status"></p>
+      <div id="stage">
+        <img id="preview" alt="選んだスクリーンショット">
+        <div id="marks"></div>
+      </div>
+      <div id="tools" hidden>
+        <button type="button" id="addButton" aria-pressed="false">印を追加</button>
+        <button type="button" id="deleteButton" disabled>選んだ印を削除</button>
+        <button type="button" id="saveButton">画像を保存</button>
+        <button type="button" id="shareButton">共有</button>
+        <p class="note">印は指で動かせます。</p>
+      </div>
+      <ul id="results"></ul>
+      <p id="info" class="note"></p>
+    </section>
+
+    <p id="error" role="alert" hidden></p>
+
+    <label class="button">
+      <span id="pickLabel">画像を選ぶ</span>
+      <input id="picker" type="file" accept="image/*">
+    </label>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js"></script>
+  <script src="icons.js"></script>
+  <script src="detect.js"></script>
+  <script src="app.js"></script>
+  <script src="edit.js"></script>
+</body>
+</html>
